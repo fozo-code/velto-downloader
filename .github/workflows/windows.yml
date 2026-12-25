@@ -15,31 +15,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
+      - uses: subosito/flutter-action@v2
         with:
-          go-version: '1.22'
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
 
-      - name: Bundle yt-dlp
+      - name: Scaffold Flutter project
+        shell: pwsh
+        run: |
+          flutter create --org cyou.velto --project-name velto_downloader --platforms=android,windows $env:TEMP\app
+          Copy-Item app\pubspec.yaml $env:TEMP\app\pubspec.yaml -Force
+          Remove-Item -Recurse -Force $env:TEMP\app\lib
+          Copy-Item -Recurse app\lib $env:TEMP\app\lib
+          Remove-Item -Recurse -Force $env:TEMP\app\assets
+          Copy-Item -Recurse app\assets $env:TEMP\app\assets
+
+      - name: Analyze
+        working-directory: ${{ env.TEMP }}\app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+
+      - name: Build Windows app
+        working-directory: ${{ env.TEMP }}\app
+        run: flutter build windows --release
+
+      - name: Bundle yt-dlp and ffmpeg
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile dist/yt-dlp.exe
+          Copy-Item -Recurse "$env:TEMP\app\build\windows\x64\runner\Release\*" dist\
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile dist\yt-dlp.exe
           Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
-          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg -Force
           $f = Get-ChildItem -Recurse -Filter ffmpeg.exe ffmpeg | Select-Object -First 1
-          Copy-Item $f.FullName dist/ffmpeg.exe
-
-      - name: Embed manifest
-        working-directory: windows
-        run: |
-          go install github.com/akavel/rsrc@latest
-          rsrc -manifest app.manifest -o rsrc.syso
-
-      - name: Build
-        working-directory: windows
-        run: |
-          go mod tidy
-          go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\dist\VeltoDownloader.exe .
+          Copy-Item $f.FullName dist\ffmpeg.exe
+          Get-ChildItem dist | Select-Object Name,Length
 
       - name: Zip
         shell: pwsh

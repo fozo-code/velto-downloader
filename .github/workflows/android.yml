@@ -20,19 +20,42 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: subosito/flutter-action@v2
         with:
-          gradle-version: '8.10.2'
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
 
-      - name: Build release APK
-        working-directory: android
-        run: gradle assembleRelease --no-daemon
+      - name: Scaffold Flutter project
+        run: |
+          set -e
+          flutter create --org cyou.velto --project-name velto_downloader --platforms=android,windows /tmp/app
+          cp app/pubspec.yaml /tmp/app/pubspec.yaml
+          rm -rf /tmp/app/lib && cp -r app/lib /tmp/app/lib
+          rm -rf /tmp/app/assets && cp -r app/assets /tmp/app/assets
+          cp app/android/AndroidManifest.xml /tmp/app/android/app/src/main/AndroidManifest.xml
+          cp app/android/build.gradle.kts /tmp/app/android/app/build.gradle.kts
+          cp app/android/key.jks /tmp/app/android/app/key.jks
+          rm -rf /tmp/app/android/app/src/main/kotlin
+          mkdir -p /tmp/app/android/app/src/main/kotlin/cyou/velto/downloader
+          cp app/android/MainActivity.kt /tmp/app/android/app/src/main/kotlin/cyou/velto/downloader/MainActivity.kt
+
+      - name: Analyze
+        working-directory: /tmp/app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+
+      - name: Build APK
+        working-directory: /tmp/app
+        run: flutter build apk --release
 
       - name: Collect APK
         run: |
+          set -e
           mkdir -p out
-          VERSION=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
-          cp android/app/build/outputs/apk/release/app-release.apk "out/VeltoDownloader-${VERSION}.apk"
+          VERSION=$(grep '^version:' app/pubspec.yaml | sed 's/version: //; s/+.*//')
+          cp /tmp/app/build/app/outputs/flutter-apk/app-release.apk "out/VeltoDownloader-${VERSION}.apk"
           ls -la out
 
       - uses: actions/upload-artifact@v4
@@ -74,7 +97,7 @@ jobs:
           script: |
             adb install -r out/*.apk
             adb shell am start -n cyou.velto.downloader/.MainActivity
-            sleep 15
+            sleep 18
             adb exec-out screencap -p > shot.png
             ls -la shot.png
 
