@@ -39,6 +39,7 @@ jobs:
           rm -rf /tmp/app/android/app/src/main/kotlin
           mkdir -p /tmp/app/android/app/src/main/kotlin/cyou/velto/downloader
           cp app/android/MainActivity.kt /tmp/app/android/app/src/main/kotlin/cyou/velto/downloader/MainActivity.kt
+          rm -rf /tmp/app/test
 
       - name: Analyze
         working-directory: /tmp/app

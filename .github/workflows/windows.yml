@@ -28,8 +28,9 @@ jobs:
           Copy-Item app\pubspec.yaml $env:TEMP\app\pubspec.yaml -Force
           Remove-Item -Recurse -Force $env:TEMP\app\lib
           Copy-Item -Recurse app\lib $env:TEMP\app\lib
-          Remove-Item -Recurse -Force $env:TEMP\app\assets
+          Remove-Item -Recurse -Force $env:TEMP\app\assets -ErrorAction SilentlyContinue
           Copy-Item -Recurse app\assets $env:TEMP\app\assets
+          Remove-Item -Recurse -Force $env:TEMP\app\test -ErrorAction SilentlyContinue
 
       - name: Analyze
         working-directory: ${{ env.TEMP }}\app
