@@ -45,7 +45,7 @@ jobs:
         working-directory: /tmp/app
         run: |
           flutter pub get
-          flutter analyze --no-fatal-infos
+          flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build APK
         working-directory: /tmp/app

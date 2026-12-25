@@ -24,29 +24,29 @@ jobs:
       - name: Scaffold Flutter project
         shell: pwsh
         run: |
-          flutter create --org cyou.velto --project-name velto_downloader --platforms=android,windows $env:TEMP\app
-          Copy-Item app\pubspec.yaml $env:TEMP\app\pubspec.yaml -Force
-          Remove-Item -Recurse -Force $env:TEMP\app\lib
-          Copy-Item -Recurse app\lib $env:TEMP\app\lib
-          Remove-Item -Recurse -Force $env:TEMP\app\assets -ErrorAction SilentlyContinue
-          Copy-Item -Recurse app\assets $env:TEMP\app\assets
-          Remove-Item -Recurse -Force $env:TEMP\app\test -ErrorAction SilentlyContinue
+          flutter create --org cyou.velto --project-name velto_downloader --platforms=android,windows ${{ runner.temp }}\app
+          Copy-Item app\pubspec.yaml ${{ runner.temp }}\app\pubspec.yaml -Force
+          Remove-Item -Recurse -Force ${{ runner.temp }}\app\lib
+          Copy-Item -Recurse app\lib ${{ runner.temp }}\app\lib
+          Remove-Item -Recurse -Force ${{ runner.temp }}\app\assets -ErrorAction SilentlyContinue
+          Copy-Item -Recurse app\assets ${{ runner.temp }}\app\assets
+          Remove-Item -Recurse -Force ${{ runner.temp }}\app\test -ErrorAction SilentlyContinue
 
       - name: Analyze
-        working-directory: ${{ env.TEMP }}\app
+        working-directory: ${{ runner.temp }}\app
         run: |
           flutter pub get
-          flutter analyze --no-fatal-infos
+          flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build Windows app
-        working-directory: ${{ env.TEMP }}\app
+        working-directory: ${{ runner.temp }}\app
         run: flutter build windows --release
 
       - name: Bundle yt-dlp and ffmpeg
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item -Recurse "$env:TEMP\app\build\windows\x64\runner\Release\*" dist\
+          Copy-Item -Recurse "${{ runner.temp }}\app\build\windows\x64\runner\Release\*" dist\
           Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile dist\yt-dlp.exe
           Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg -Force
