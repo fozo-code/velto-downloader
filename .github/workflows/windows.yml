@@ -1,0 +1,59 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Bundle yt-dlp
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile dist/yt-dlp.exe
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg
+          $f = Get-ChildItem -Recurse -Filter ffmpeg.exe ffmpeg | Select-Object -First 1
+          Copy-Item $f.FullName dist/ffmpeg.exe
+
+      - name: Embed manifest
+        working-directory: windows
+        run: |
+          go install github.com/akavel/rsrc@latest
+          rsrc -manifest app.manifest -o rsrc.syso
+
+      - name: Build
+        working-directory: windows
+        run: |
+          go mod tidy
+          go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\dist\VeltoDownloader.exe .
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist\* -DestinationPath VeltoDownloader-win-x64.zip -Force
+          Get-ChildItem VeltoDownloader-win-x64.zip | Select-Object Name,Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-zip
+          path: VeltoDownloader-win-x64.zip
+
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: VeltoDownloader-win-x64.zip
