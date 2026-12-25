@@ -24,13 +24,14 @@ jobs:
       - name: Scaffold Flutter project
         shell: pwsh
         run: |
-          flutter create --org cyou.velto --project-name velto_downloader --platforms=android,windows ${{ runner.temp }}\app
+          flutter create --org cyou.velto --project-name downloader --platforms=android,windows ${{ runner.temp }}\app
           Copy-Item app\pubspec.yaml ${{ runner.temp }}\app\pubspec.yaml -Force
           Remove-Item -Recurse -Force ${{ runner.temp }}\app\lib
           Copy-Item -Recurse app\lib ${{ runner.temp }}\app\lib
           Remove-Item -Recurse -Force ${{ runner.temp }}\app\assets -ErrorAction SilentlyContinue
           Copy-Item -Recurse app\assets ${{ runner.temp }}\app\assets
           Remove-Item -Recurse -Force ${{ runner.temp }}\app\test -ErrorAction SilentlyContinue
+          python app/patch.py ${{ runner.temp }}\app
 
       - name: Analyze
         working-directory: ${{ runner.temp }}\app

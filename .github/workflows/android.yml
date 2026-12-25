@@ -29,16 +29,16 @@ jobs:
       - name: Scaffold Flutter project
         run: |
           set -e
-          flutter create --org cyou.velto --project-name velto_downloader --platforms=android,windows /tmp/app
+          flutter create --org cyou.velto --project-name downloader --platforms=android,windows /tmp/app
           cp app/pubspec.yaml /tmp/app/pubspec.yaml
           rm -rf /tmp/app/lib && cp -r app/lib /tmp/app/lib
           rm -rf /tmp/app/assets && cp -r app/assets /tmp/app/assets
           cp app/android/AndroidManifest.xml /tmp/app/android/app/src/main/AndroidManifest.xml
-          cp app/android/build.gradle.kts /tmp/app/android/app/build.gradle.kts
           cp app/android/key.jks /tmp/app/android/app/key.jks
           rm -rf /tmp/app/android/app/src/main/kotlin
           mkdir -p /tmp/app/android/app/src/main/kotlin/cyou/velto/downloader
           cp app/android/MainActivity.kt /tmp/app/android/app/src/main/kotlin/cyou/velto/downloader/MainActivity.kt
+          python3 app/patch.py /tmp/app
           rm -rf /tmp/app/test
 
       - name: Analyze
