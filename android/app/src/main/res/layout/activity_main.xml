@@ -106,6 +106,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:minHeight="40dp"
+                android:text="جاهز — الصق لينك واختار الصيغة، وبعدها اضغط تحميل."
                 android:textColor="@color/muted"
                 android:textSize="14sp" />
 
